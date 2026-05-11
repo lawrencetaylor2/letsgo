@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Let's Go! — Adventure Together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,opsz,wght@1,9..144,600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #FFF8F0;
+    --surface: #FFFFFF;
+    --surface2: #FFF0E0;
+    --border: rgba(0,0,0,0.08);
+    --coral: #FF4D1C;
+    --gold: #FFB020;
+    --teal: #00BFA5;
+    --text: #1A0A00;
+    --muted: rgba(26,10,0,0.5);
+    --font-display: 'Righteous', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-serif: 'Fraunces', serif;
+  }
+  html, body { height: 100%; font-family: var(--font-body); }
+  #root { height: 100%; }
+  
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,77,28,0.2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,77,28,0.4); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ─── THEME SYSTEM ────────────────────────────────────────────────────────────
+const themes = {
+  bold: {
+    bg: '#FFF8F0', surface: '#FFFFFF', surface2: '#FFF0E0',
+    border: 'rgba(255,77,28,0.12)', text: '#1A0A00',
+    muted: 'rgba(26,10,0,0.45)', coral: '#FF4D1C',
+    gold: '#FFB020', teal: '#00BFA5', isDark: false,
+    heroGrad: 'radial-gradient(ellipse 90% 70% at 60% 10%, rgba(255,176,32,0.35) 0%, transparent 60%), radial-gradient(ellipse 70% 50% at 10% 80%, rgba(255,77,28,0.2) 0%, transparent 55%)',
+    cardGrad: 'linear-gradient(145deg, #FFFFFF 0%, #FFF5EC 100%)',
+    accentGrad: 'linear-gradient(135deg, #FF4D1C 0%, #FFB020 100%)',
+    noise: false,
+  },
+  conservative: {
+    bg: '#F0F9FF', surface: '#FFFFFF', surface2: '#E0F2FE',
+    border: 'rgba(0,100,180,0.1)', text: '#0A1A2A',
+    muted: 'rgba(10,26,42,0.45)', coral: '#0070CC',
+    gold: '#00A896', teal: '#0284C7', isDark: false,
+    heroGrad: 'radial-gradient(ellipse 90% 70% at 60% 10%, rgba(0,160,210,0.2) 0%, transparent 60%), radial-gradient(ellipse 70% 50% at 10% 80%, rgba(0,168,150,0.15) 0%, transparent 55%)',
+    cardGrad: 'linear-gradient(145deg, #FFFFFF 0%, #F0F9FF 100%)',
+    accentGrad: 'linear-gradient(135deg, #0070CC 0%, #00A896 100%)',
+    noise: false,
+  }
+};
+
+// ─── SHARED COMPONENTS ────────────────────────────────────────────────────────
+const Button = ({ children, variant = 'primary', onClick, style = {}, t }) => {
+  const [hov, setHov] = useState(false);
+  const base = {
+    display: 'inline-flex', alignItems: 'center', gap: 8,
+    padding: '14px 32px', borderRadius: 100, fontFamily: 'var(--font-body)',
+    fontSize: 15, fontWeight: 600, cursor: 'pointer', border: 'none',
+    transition: 'all 0.2s', letterSpacing: '0.02em', ...style
+  };
+  if (variant === 'primary') return (
+    <button style={{...base, background: t.accentGrad, color: '#fff',
+      boxShadow: hov ? `0 8px 32px ${t.coral}55` : `0 4px 16px ${t.coral}33`,
+      transform: hov ? 'translateY(-2px)' : 'none'
+    }} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)} onClick={onClick}>{children}</button>
+  );
+  if (variant === 'ghost') return (
+    <button style={{...base, background: 'transparent',
+      color: t.text, border: `1.5px solid ${t.border}`,
+      opacity: hov ? 1 : 0.85,
+    }} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)} onClick={onClick}>{children}</button>
+  );
+  if (variant === 'outline') return (
+    <button style={{...base, background: hov ? t.coral+'22' : 'transparent',
+      color: t.coral, border: `1.5px solid ${t.coral}66`,
+    }} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)} onClick={onClick}>{children}</button>
+  );
+};
+
+// ─── LAUNCH PAGE ──────────────────────────────────────────────────────────────
+const LaunchPage = ({ onStart, t }) => {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => { setTimeout(() => setVisible(true), 100); }, []);
+
+  const features = [
+    { icon: '🗺', title: 'AI Trip Builder', desc: 'Answer 5 quick questions and get full adventure itineraries crafted for your exact group.' },
+    { icon: '🎒', title: 'Group Dashboard', desc: 'Flights, budgets, RSVPs, and day-by-day plans — all in one drag-and-drop workspace.' },
+    { icon: '🙌', title: 'Everyone In', desc: 'No more chasing people down. Built-in voting, RSVPs, and split costs keep your whole crew aligned.' },
+  ];
+
+  return (
+    <div style={{
+      minHeight: '100vh', background: t.bg, color: t.text,
+      fontFamily: 'var(--font-body)', overflow: 'hidden', position: 'relative'
+    }}>
+      {/* Static warm gradient bg */}
+      <div style={{position:'absolute',inset:0,zIndex:0,pointerEvents:'none',
+        background:`radial-gradient(ellipse 80% 60% at 70% 5%, ${t.gold}28 0%, transparent 55%), radial-gradient(ellipse 60% 50% at 10% 70%, ${t.coral}1a 0%, transparent 50%)`}}>
+        <svg style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0.05}} preserveAspectRatio="xMidYMid slice">
+          <defs><pattern id="zigzag" x="0" y="0" width="40" height="20" patternUnits="userSpaceOnUse"><polyline points="0,10 10,0 20,10 30,0 40,10" fill="none" stroke={t.coral} strokeWidth="1.5"/></pattern></defs>
+          <rect width="100%" height="100%" fill="url(#zigzag)"/>
+        </svg>
+      </div>
+      {/* NAV */}
+      <nav style={{
+        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '20px 48px',
+        background: t.isDark ? 'rgba(13,17,23,0.6)' : 'rgba(253,250,246,0.8)',
+        backdropFilter: 'blur(16px)',
+        borderBottom: `1px solid ${t.border}`,
+      }}>
+        <div style={{display:'flex',alignItems:'center',gap:10}}>
+          <div style={{
+            width: 32, height: 32, borderRadius: 8,
+            background: t.accentGrad, display: 'flex', alignItems: 'center', justifyContent: 'center'
+          }}>
+            <span style={{color:'#fff',fontSize:13,fontWeight:700}}>LG</span>
+          </div>
+          <span style={{fontFamily:'var(--font-display)',fontSize:22,letterSpacing:'0.03em',color:t.text}}>LET'S GO!</span>
+        </div>
+        <div style={{display:'flex',gap:8}}>
+          <Button variant="ghost" t={t} style={{padding:'10px 24px',fontSize:14}}>Sign in</Button>
+          <Button variant="primary" t={t} onClick={onStart} style={{padding:'10px 24px',fontSize:14}}>Get started</Button>
+        </div>
+      </nav>
+
+      {/* HERO */}
+      <div style={{
+        position: 'relative', zIndex: 1,
+        minHeight: '100vh', display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+        padding: '120px 24px 100px', textAlign: 'center',
+      }}>
+        <div style={{
+          display: 'inline-flex', alignItems: 'center', gap: 8,
+          padding: '6px 16px', borderRadius: 100,
+          border: `1px solid ${t.coral}44`,
+          background: t.coral + '11',
+          marginBottom: 32,
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'none' : 'translateY(20px)',
+          transition: 'all 0.6s ease',
+          fontSize: 13, fontWeight: 500, color: t.coral,
+          letterSpacing: '0.06em',
+        }}>
+          <span style={{width:6,height:6,borderRadius:'50%',background:t.coral,display:'inline-block'}}></span>
+          GROUP ADVENTURES, MADE EASY
+        </div>
+
+        <h1 style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: 'clamp(64px, 10vw, 140px)',
+          lineHeight: 0.9, letterSpacing: '0.02em',
+          marginBottom: 8,
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'none' : 'translateY(30px)',
+          transition: 'all 0.7s ease 0.1s',
+          color: t.text,
+        }}>
+          YOUR CREW.<br/>
+          <span style={{
+            background: t.accentGrad,
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+          }}>YOUR WORLD.</span>
+        </h1>
+
+        <p style={{
+          maxWidth: 520, fontSize: 18, lineHeight: 1.6,
+          color: t.muted, marginTop: 32, marginBottom: 48,
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'none' : 'translateY(20px)',
+          transition: 'all 0.7s ease 0.2s',
+        }}>
+          Stop drowning in group chats. Let's Go brings your whole crew together — AI-powered trip ideas, real-time planning, and zero drama.
+        </p>
+
+        <div style={{
+          display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center',
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'none' : 'translateY(20px)',
+          transition: 'all 0.7s ease 0.3s',
+        }}>
+          <Button variant="primary" t={t} onClick={onStart} style={{fontSize: 16, padding: '16px 40px'}}>
+            Plan your trip →
+          </Button>
+          <Button variant="ghost" t={t} style={{fontSize: 16, padding: '16px 40px'}}>
+            See how it works
+          </Button>
+        </div>
+
+        {/* Social proof */}
+        <div style={{
+          marginTop: 64, display: 'flex', gap: 8, alignItems: 'center',
+          opacity: visible ? 0.7 : 0,
+          transition: 'all 0.7s ease 0.5s',
+        }}>
+          {['🌍','🏄','🏔','🎉','✈'].map((e,i) => (
+            <div key={i} style={{
+              width: 32, height: 32, borderRadius: '50%',
+              background: t.isDark ? t.surface2 : t.surface,
+              border: `2px solid ${t.bg}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 14, marginLeft: i > 0 ? -8 : 0
+            }}>{e}</div>
+          ))}
+          <span style={{marginLeft: 12, fontSize: 14, color: t.muted}}>
+            <strong style={{color: t.text}}>12,400+</strong> groups adventuring
+          </span>
+        </div>
+
+        {/* Photo grid */}
+        <div style={{
+          marginTop: 72, width: '100%', maxWidth: 1100,
+          display: 'grid',
+          gridTemplateColumns: '1.4fr 1fr 1fr',
+          gridTemplateRows: '260px 200px',
+          gap: 12,
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'none' : 'translateY(40px)',
+          transition: 'all 0.8s ease 0.55s',
+        }}>
+          {[
+            { row: '1 / 3', col: '1', bg: `linear-gradient(160deg, #FF8C42 0%, #FF4D1C 100%)`, scene: 'group beach', label: 'Bali, Indonesia', caption: '18 friends · 10 days', icon: '🏄' },
+            { row: '1', col: '2', bg: `linear-gradient(160deg, #FFD166 0%, #F4A261 100%)`, scene: 'mountain hike', label: 'Patagonia', caption: '8 people · 14 days', icon: '🏔' },
+            { row: '1', col: '3', bg: `linear-gradient(160deg, #06D6A0 0%, #00BFA5 100%)`, scene: 'city rooftop', label: 'Tokyo, Japan', caption: '12 friends · 7 days', icon: '🌆' },
+            { row: '2', col: '2', bg: `linear-gradient(160deg, #9B5DE5 0%, #7B2FBE 100%)`, scene: 'festival crowd', label: 'Ibiza, Spain', caption: '24 crew · 5 days', icon: '🎉' },
+            { row: '2', col: '3', bg: `linear-gradient(160deg, #0096C7 0%, #0077B6 100%)`, scene: 'boat trip', label: 'Greek Islands', caption: '16 people · 10 days', icon: '⛵' },
+          ].map((photo, i) => (
+            <div key={i} style={{
+              gridRow: photo.row, gridColumn: photo.col,
+              borderRadius: 20, overflow: 'hidden',
+              background: photo.bg,
+              position: 'relative',
+              cursor: 'pointer',
+              transition: 'transform 0.25s, box-shadow 0.25s',
+            }}
+            onMouseEnter={e => { e.currentTarget.style.transform='scale(1.02)'; e.currentTarget.style.boxShadow='0 20px 50px rgba(0,0,0,0.18)'; }}
+            onMouseLeave={e => { e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='none'; }}
+            >
+              {/* Stripe texture */}
+              <div style={{
+                position:'absolute', inset:0,
+                backgroundImage: `repeating-linear-gradient(135deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 18px)`,
+              }}/>
+              {/* Big emoji scene */}
+              <div style={{
+                position:'absolute', inset:0,
+                display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize: photo.row === '1 / 3' ? 96 : 64,
+                opacity: 0.35,
+                filter: 'blur(1px)',
+              }}>{photo.icon}</div>
+              {/* Label overlay */}
+              <div style={{
+                position:'absolute', bottom:0, left:0, right:0,
+                padding: photo.row === '1 / 3' ? '32px 24px 24px' : '40px 16px 16px',
+                background: 'linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 100%)',
+              }}>
+                <div style={{fontFamily:'var(--font-display)',fontSize: photo.row==='1 / 3' ? 28 : 20,color:'#fff',letterSpacing:'0.03em',lineHeight:1.1}}>{photo.label}</div>
+                <div style={{fontSize:12,color:'rgba(255,255,255,0.75)',marginTop:4,fontWeight:500}}>{photo.caption}</div>
+              </div>
+              {/* Corner tag */}
+              <div style={{
+                position:'absolute', top:14, left:14,
+                background:'rgba(255,255,255,0.18)', backdropFilter:'blur(8px)',
+                borderRadius:100, padding:'4px 10px',
+                fontSize:11, fontWeight:700, color:'#fff', letterSpacing:'0.05em',
+              }}>REAL TRIP</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* FEATURE STRIP */}
+      <div style={{
+        position: 'relative', zIndex: 1,
+        padding: '80px 48px',
+        borderTop: `1px solid ${t.border}`,
+        display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+        gap: 32,
+        background: t.isDark ? 'rgba(13,17,23,0.8)' : 'rgba(253,250,246,0.9)',
+        backdropFilter: 'blur(20px)',
+      }}>
+        {features.map((f, i) => (
+          <div key={i} style={{
+            padding: 32, borderRadius: 20,
+            background: t.cardGrad,
+            border: `1px solid ${t.border}`,
+            transition: 'transform 0.2s',
+          }}
+          onMouseEnter={e => e.currentTarget.style.transform='translateY(-4px)'}
+          onMouseLeave={e => e.currentTarget.style.transform='none'}
+          >
+            <div style={{
+              fontSize: 24, marginBottom: 16, color: t.coral,
+              fontFamily: 'monospace',
+            }}>{f.icon}</div>
+            <h3 style={{fontSize: 20, fontWeight: 600, marginBottom: 8, color: t.text}}>{f.title}</h3>
+            <p style={{fontSize: 15, lineHeight: 1.6, color: t.muted}}>{f.desc}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* BOTTOM CTA */}
+      <div style={{
+        position: 'relative', zIndex: 1,
+        padding: '100px 48px', textAlign: 'center',
+        background: t.isDark
+          ? `linear-gradient(to bottom, transparent, ${t.bg})`
+          : `linear-gradient(to bottom, transparent, ${t.surface2})`,
+      }}>
+        <h2 style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: 'clamp(40px, 6vw, 80px)',
+          color: t.text, marginBottom: 24,
+          letterSpacing: '0.03em',
+        }}>
+          THE WORLD IS WAITING —<br/>
+          <span style={{background: t.accentGrad, WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent'}}>
+            LET'S GO!
+          </span>
+        </h2>
+        <Button variant="primary" t={t} onClick={onStart} style={{fontSize: 18, padding: '18px 56px'}}>
+          Start planning free →
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// ─── ONBOARDING ───────────────────────────────────────────────────────────────
+const ONBOARDING_STEPS = [
+  {
+    id: 'group_size',
+    title: 'How big is your crew?',
+    subtitle: 'Group size helps us find the right accommodations and deals.',
+    type: 'slider',
+    min: 2, max: 50, default: 8,
+    unit: 'travelers',
+    marks: [2, 10, 20, 30, 50],
+  },
+  {
+    id: 'dates',
+    title: 'When are you thinking?',
+    subtitle: 'Pick a season or time that works for most of your group.',
+    type: 'grid',
+    options: [
+      { value: 'spring', label: 'Spring', icon: '🌸', sub: 'Mar – May' },
+      { value: 'summer', label: 'Summer', icon: '☀️', sub: 'Jun – Aug' },
+      { value: 'fall', label: 'Fall', icon: '🍂', sub: 'Sep – Nov' },
+      { value: 'winter', label: 'Winter', icon: '❄️', sub: 'Dec – Feb' },
+      { value: 'flexible', label: 'Flexible', icon: '✦', sub: 'Best deals' },
+      { value: 'specific', label: 'Specific dates', icon: '📅', sub: 'I know exactly' },
+    ],
+  },
+  {
+    id: 'duration',
+    title: 'How long is the trip?',
+    subtitle: 'From a long weekend to an epic month-long adventure.',
+    type: 'grid',
+    options: [
+      { value: '3', label: 'Long weekend', icon: '⚡', sub: '3 days' },
+      { value: '5', label: 'Short trip', icon: '✈️', sub: '5 days' },
+      { value: '7', label: 'One week', icon: '🏖', sub: '7 days' },
+      { value: '10', label: 'Extended', icon: '🌍', sub: '10 days' },
+      { value: '14', label: 'Two weeks', icon: '🗺', sub: '14 days' },
+      { value: '30+', label: 'Epic journey', icon: '🚀', sub: '30+ days' },
+    ],
+  },
+  {
+    id: 'activities',
+    title: 'What must you do?',
+    subtitle: 'Select everything your crew absolutely needs on this trip.',
+    type: 'multi',
+    options: [
+      { value: 'beach', label: 'Beach & Water', icon: '🏄' },
+      { value: 'hiking', label: 'Hiking & Nature', icon: '🥾' },
+      { value: 'nightlife', label: 'Nightlife', icon: '🎉' },
+      { value: 'food', label: 'Food & Cuisine', icon: '🍜' },
+      { value: 'culture', label: 'Art & Culture', icon: '🏛' },
+      { value: 'sports', label: 'Sports & Adventure', icon: '⛷' },
+      { value: 'wellness', label: 'Wellness & Spa', icon: '🧘' },
+      { value: 'shopping', label: 'Shopping', icon: '🛍' },
+      { value: 'festivals', label: 'Festivals & Events', icon: '🎭' },
+      { value: 'wildlife', label: 'Wildlife', icon: '🦁' },
+    ],
+  },
+  {
+    id: 'style',
+    title: "What's your travel style?",
+    subtitle: 'This helps us match destinations to your vibe.',
+    type: 'grid',
+    options: [
+      { value: 'beach', label: 'Sun & Beach', icon: '🏝', sub: 'Relax & recharge' },
+      { value: 'city', label: 'City Hopping', icon: '🌆', sub: 'Urban exploring' },
+      { value: 'adventure', label: 'Adventure', icon: '⛰', sub: 'Push limits' },
+      { value: 'cultural', label: 'Cultural', icon: '🎭', sub: 'Deep dive' },
+      { value: 'party', label: 'Party & Festival', icon: '🎊', sub: 'Epic nights' },
+      { value: 'mixed', label: 'Mix it all', icon: '🔀', sub: 'Surprise us' },
+    ],
+  },
+];
+
+const OnboardingPage = ({ onComplete, t }) => {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState({ group_size: 8, activities: [] });
+  const [animDir, setAnimDir] = useState(1);
+  const [visible, setVisible] = useState(true);
+
+  const current = ONBOARDING_STEPS[Math.min(step, ONBOARDING_STEPS.length - 1)];
+  const progress = (step / (ONBOARDING_STEPS.length - 1)) * 100;
+
+  const answer = answers[current.id];
+
+  const setAnswer = (val) => setAnswers(a => ({...a, [current.id]: val}));
+
+  const toggleMulti = (val) => {
+    const cur = answers.activities || [];
+    setAnswer(cur.includes(val) ? cur.filter(v => v !== val) : [...cur, val]);
+  };
+
+  const doneRef = useRef(false);
+  const goNext = () => {
+    if (doneRef.current) return;
+    setVisible(false);
+    setAnimDir(1);
+    setTimeout(() => {
+      if (step < ONBOARDING_STEPS.length - 1) { setStep(s => s+1); setVisible(true); }
+      else { doneRef.current = true; onComplete(answers); }
+    }, 200);
+  };
+
+  const goBack = () => {
+    if (step === 0) return;
+    setVisible(false);
+    setAnimDir(-1);
+    setTimeout(() => { setStep(s => s-1); setVisible(true); }, 200);
+  };
+
+  const canProceed = current.type === 'multi'
+    ? (answers.activities || []).length > 0
+    : current.type === 'slider'
+      ? true
+      : !!answers[current.id];
+
+  return (
+    <div style={{
+      minHeight: '100vh', background: t.bg, color: t.text,
+      display: 'flex', flexDirection: 'column',
+      fontFamily: 'var(--font-body)',
+      position: 'relative', overflow: 'hidden',
+    }}>
+      <div style={{position:'absolute',inset:0,zIndex:0,pointerEvents:'none',
+        background:`radial-gradient(ellipse 80% 60% at 70% 5%, ${t.gold}28 0%, transparent 55%), radial-gradient(ellipse 60% 50% at 10% 70%, ${t.coral}1a 0%, transparent 50%)`}}>
+        <svg style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0.05}} preserveAspectRatio="xMidYMid slice">
+          <defs><pattern id="zigzag2" x="0" y="0" width="40" height="20" patternUnits="userSpaceOnUse"><polyline points="0,10 10,0 20,10 30,0 40,10" fill="none" stroke={t.coral} strokeWidth="1.5"/></pattern></defs>
+          <rect width="100%" height="100%" fill="url(#zigzag2)"/>
+        </svg>
+      </div>
+      <div style={{position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column'}}>
+        {/* Header */}
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '24px 48px',
+        }}>
+          <div style={{display:'flex',alignItems:'center',gap:10}}>
+            <div style={{width:32,height:32,borderRadius:8,background:t.accentGrad,display:'flex',alignItems:'center',justifyContent:'center'}}>
+              <span style={{color:'#fff',fontSize:16,fontWeight:700}}>LG</span>
+            </div>
+            <span style={{fontFamily:'var(--font-display)',fontSize:20,letterSpacing:'0.03em'}}>LET'S GO!</span>
+          </div>
+          <div style={{fontSize:13,color:t.muted}}>Step {step+1} of {ONBOARDING_STEPS.length}</div>
+        </div>
+
+        {/* Progress bar */}
+        <div style={{padding: '0 48px', marginBottom: 48}}>
+          <div style={{
+            height: 3, background: t.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
+            borderRadius: 2, overflow: 'hidden',
+          }}>
+            <div style={{
+              height: '100%', width: `${progress}%`,
+              background: t.accentGrad, borderRadius: 2,
+              transition: 'width 0.4s ease',
+            }}/>
+          </div>
+          <div style={{display:'flex',justifyContent:'space-between',marginTop:8}}>
+            {ONBOARDING_STEPS.map((s,i) => (
+              <div key={i} style={{
+                width: 8, height: 8, borderRadius: '50%',
+                background: i <= step ? t.coral : (t.isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)'),
+                transition: 'background 0.3s',
+              }}/>
+            ))}
+          </div>
+        </div>
+
+        {/* Content */}
+        <div style={{
+          flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
+          padding: '0 24px',
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'none' : `translateX(${animDir * 40}px)`,
+          transition: 'all 0.2s ease',
+        }}>
+          <div style={{maxWidth: 640, width: '100%'}}>
+            <h2 style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(36px, 5vw, 60px)',
+              marginBottom: 12, lineHeight: 1,
+              letterSpacing: '0.02em',
+            }}>{current.title}</h2>
+            <p style={{fontSize: 16, color: t.muted, marginBottom: 40, lineHeight: 1.6}}>{current.subtitle}</p>
+
+            {/* SLIDER */}
+            {current.type === 'slider' && (
+              <div>
+                <div style={{textAlign: 'center', marginBottom: 24}}>
+                  <span style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 80, lineHeight: 1,
+                    background: t.accentGrad, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                  }}>{answer || current.default}</span>
+                  <span style={{fontSize: 20, color: t.muted, marginLeft: 8}}>{current.unit}</span>
+                </div>
+                <input type="range"
+                  min={current.min} max={current.max}
+                  value={answer || current.default}
+                  onChange={e => setAnswer(Number(e.target.value))}
+                  style={{
+                    width: '100%', appearance: 'none', height: 6,
+                    background: `linear-gradient(to right, ${t.coral} ${((answer||8)-current.min)/(current.max-current.min)*100}%, ${t.isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'} 0%)`,
+                    borderRadius: 3, outline: 'none', cursor: 'pointer',
+                  }}
+                />
+                <div style={{display:'flex',justifyContent:'space-between',marginTop:8}}>
+                  {current.marks.map(m => (
+                    <span key={m} style={{fontSize:12,color:t.muted}}>{m}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* SINGLE GRID */}
+            {current.type === 'grid' && (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                gap: 12,
+              }}>
+                {current.options.map(opt => {
+                  const sel = answer === opt.value;
+                  return (
+                    <div key={opt.value}
+                      onClick={() => setAnswer(opt.value)}
+                      style={{
+                        padding: '20px 16px', borderRadius: 16, cursor: 'pointer',
+                        background: sel
+                          ? (t.isDark ? t.coral+'22' : t.coral+'15')
+                          : (t.isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)'),
+                        border: `1.5px solid ${sel ? t.coral : t.border}`,
+                        transition: 'all 0.15s',
+                        textAlign: 'center',
+                        transform: sel ? 'scale(1.02)' : 'none',
+                      }}
+                    >
+                      <div style={{fontSize: 28, marginBottom: 8}}>{opt.icon}</div>
+                      <div style={{fontWeight: 600, marginBottom: 4, color: sel ? t.coral : t.text}}>{opt.label}</div>
+                      {opt.sub && <div style={{fontSize: 12, color: t.muted}}>{opt.sub}</div>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* MULTI SELECT */}
+            {current.type === 'multi' && (
+              <div style={{display:'flex',flexWrap:'wrap',gap:10}}>
+                {current.options.map(opt => {
+                  const sel = (answers.activities || []).includes(opt.value);
+                  return (
+                    <div key={opt.value}
+                      onClick={() => toggleMulti(opt.value)}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 8,
+                        padding: '12px 20px', borderRadius: 100, cursor: 'pointer',
+                        background: sel
+                          ? (t.isDark ? t.coral+'22' : t.coral+'15')
+                          : (t.isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'),
+                        border: `1.5px solid ${sel ? t.coral : t.border}`,
+                        transition: 'all 0.15s',
+                        fontSize: 14, fontWeight: sel ? 600 : 400,
+                        color: sel ? t.coral : t.text,
+                      }}
+                    >
+                      <span>{opt.icon}</span>
+                      <span>{opt.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer nav */}
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          padding: '32px 48px',
+        }}>
+          <button onClick={goBack} style={{
+            background: 'none', border: 'none', cursor: 'pointer',
+            fontSize: 14, color: t.muted, fontFamily: 'var(--font-body)',
+            opacity: step > 0 ? 1 : 0, pointerEvents: step > 0 ? 'auto' : 'none',
+          }}>← Back</button>
+
+          <Button variant="primary" t={t} onClick={goNext}
+            style={{opacity: canProceed ? 1 : 0.4, pointerEvents: canProceed ? 'auto' : 'none', minWidth: 180, justifyContent: 'center'}}
+          >
+            {step === ONBOARDING_STEPS.length - 1 ? 'Generate my trips ✦' : 'Continue →'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── TRIP CARD ────────────────────────────────────────────────────────────────
+const TRIP_IDEAS = [
+  {
+    id: 1, name: 'Bali Group Retreat', country: 'Indonesia', days: 10,
+    tags: ['Beach', 'Culture', 'Wellness'],
+    price: 1840, rating: 4.9, reviews: 284,
+    color: '#FF5A36',
+    highlights: ['Private villa with pool', 'Temple ceremony tour', 'Cooking class', 'Sunset cliff bar'],
+    desc: 'Escape to paradise with your crew. Private villas, world-class sunsets, and spiritual experiences that bond groups for life.',
+  },
+  {
+    id: 2, name: 'Tokyo Adventure', country: 'Japan', days: 7,
+    tags: ['City', 'Food', 'Culture'],
+    price: 2200, rating: 4.8, reviews: 412,
+    color: '#FFB830',
+    highlights: ['Robot restaurant', 'Tsukiji market tour', 'Teamlab digital art', 'Fuji day trip'],
+    desc: 'The ultimate group city experience. Neon-lit streets, incredible food, and enough activities to fill every minute.',
+  },
+  {
+    id: 3, name: 'Greek Island Hopping', country: 'Greece', days: 10,
+    tags: ['Beach', 'Nightlife', 'Food'],
+    price: 2650, rating: 4.9, reviews: 531,
+    color: '#00D4B4',
+    highlights: ['Private yacht charter', 'Santorini caldera views', 'Mykonos nightlife', 'Sea cave kayaking'],
+    desc: 'Sail through paradise. Hop between the most stunning islands in the Mediterranean with your whole crew.',
+  },
+];
+
+// ─── TRIP GENERATION SCREEN ───────────────────────────────────────────────────
+const GeneratingScreen = ({ answers, onDone, t }) => {
+  const [phase, setPhase] = useState('generating'); // generating | results
+  const [progress, setProgress] = useState(0);
+  const [visibleCards, setVisibleCards] = useState([]);
+  const steps = ['Analyzing your crew...', 'Searching 50,000 destinations...', 'Matching to your vibe...', 'Crafting your adventures...'];
+  const [stepIdx, setStepIdx] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setProgress(p => {
+        if (p >= 100) { clearInterval(interval); return 100; }
+        return p + 2;
+      });
+    }, 40);
+    const stepI = setInterval(() => setStepIdx(s => Math.min(s+1, steps.length-1)), 700);
+    const done = setTimeout(() => {
+      setPhase('results');
+      TRIP_IDEAS.forEach((_, i) => setTimeout(() => setVisibleCards(c => [...c, i]), i * 300 + 200));
+    }, 2200);
+    return () => { clearInterval(interval); clearInterval(stepI); clearTimeout(done); };
+  }, []);
+
+  if (phase === 'generating') return (
+    <div style={{
+      minHeight: '100vh', background: t.bg, color: t.text,
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      fontFamily: 'var(--font-body)',
+    }}>
+      <div style={{position:'absolute',inset:0,zIndex:0,pointerEvents:'none',
+        background:`radial-gradient(ellipse 80% 60% at 50% 0%, ${t.gold}22 0%, transparent 55%), radial-gradient(ellipse 60% 50% at 90% 90%, ${t.coral}18 0%, transparent 50%)`}}/>
+      <div style={{position:'relative',zIndex:1,textAlign:'center',padding:24}}>
+        <div style={{
+          width: 100, height: 100, borderRadius: '50%',
+          background: t.accentGrad,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 40, margin: '0 auto 32px',
+          animation: 'pulse 1.5s ease infinite',
+        }}>✦</div>
+        <h2 style={{fontFamily:'var(--font-display)',fontSize:48,marginBottom:16,letterSpacing:'0.03em'}}>
+          COOKING UP YOUR<br/>ADVENTURE
+        </h2>
+        <div style={{
+          width: 320, height: 4, background: t.isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+          borderRadius: 2, margin: '24px auto', overflow: 'hidden',
+        }}>
+          <div style={{height:'100%',width:`${progress}%`,background:t.accentGrad,transition:'width 0.1s'}}/>
+        </div>
+        <p style={{color:t.muted,fontSize:16,minHeight:24,transition:'all 0.3s'}}>{steps[stepIdx]}</p>
+      </div>
+      <style>{`@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }`}</style>
+    </div>
+  );
+
+  return (
+    <div style={{
+      minHeight: '100vh', background: t.bg, color: t.text,
+      fontFamily: 'var(--font-body)', padding: '48px 32px',
+    }}>
+      <div style={{maxWidth: 1200, margin: '0 auto'}}>
+        <div style={{textAlign:'center',marginBottom:56}}>
+          <div style={{
+            display:'inline-flex',alignItems:'center',gap:8,
+            padding:'6px 16px',borderRadius:100,
+            border:`1px solid ${t.coral}44`,background:t.coral+'11',
+            marginBottom:20,fontSize:13,fontWeight:500,color:t.coral,letterSpacing:'0.06em',
+          }}>
+            <span>✦</span> AI-GENERATED FOR YOUR CREW
+          </div>
+          <h2 style={{fontFamily:'var(--font-display)',fontSize:'clamp(40px,6vw,72px)',letterSpacing:'0.02em',marginBottom:12}}>
+            YOUR TOP PICKS
+          </h2>
+          <p style={{color:t.muted,fontSize:16}}>
+            {answers.group_size || 8} travelers · {answers.duration || 7} days · {answers.style || 'adventure'}
+          </p>
+        </div>
+
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))',gap:24}}>
+          {TRIP_IDEAS.map((trip, i) => (
+            <div key={trip.id} style={{
+              background: t.cardGrad,
+              border: `1px solid ${t.border}`,
+              borderRadius: 24, overflow: 'hidden',
+              opacity: visibleCards.includes(i) ? 1 : 0,
+              transform: visibleCards.includes(i) ? 'none' : 'translateY(30px)',
+              transition: 'all 0.5s ease',
+              cursor: 'pointer',
+            }}
+            onMouseEnter={e => { e.currentTarget.style.transform='translateY(-6px)'; e.currentTarget.style.boxShadow=`0 20px 60px ${trip.color}22`; }}
+            onMouseLeave={e => { e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='none'; }}
+            onClick={onDone}
+            >
+              {/* Card hero */}
+              <div style={{
+                height: 200, background: `linear-gradient(135deg, ${trip.color}33, ${trip.color}11)`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                position: 'relative', overflow: 'hidden',
+              }}>
+                <div style={{
+                  position: 'absolute', inset: 0,
+                  backgroundImage: `repeating-linear-gradient(45deg, ${trip.color}08 0px, ${trip.color}08 1px, transparent 1px, transparent 16px)`,
+                }}/>
+                <div style={{
+                  fontFamily:'var(--font-display)',fontSize:80,letterSpacing:'0.02em',
+                  color: trip.color, opacity: 0.4,
+                }}>{trip.country.slice(0,3).toUpperCase()}</div>
+                <div style={{position:'absolute',top:16,right:16,
+                  background:t.isDark?'rgba(0,0,0,0.5)':'rgba(255,255,255,0.8)',
+                  backdropFilter:'blur(8px)',borderRadius:100,padding:'6px 12px',
+                  fontSize:12,fontWeight:600,color:trip.color,
+                }}>✦ {trip.rating}</div>
+                {i === 0 && (
+                  <div style={{position:'absolute',top:16,left:16,
+                    background:trip.color,borderRadius:100,padding:'4px 12px',
+                    fontSize:11,fontWeight:700,color:'#fff',letterSpacing:'0.06em',
+                  }}>BEST MATCH</div>
+                )}
+              </div>
+              {/* Card body */}
+              <div style={{padding: 24}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}}>
+                  <div>
+                    <h3 style={{fontSize:22,fontWeight:700,marginBottom:2,color:t.text}}>{trip.name}</h3>
+                    <p style={{fontSize:13,color:t.muted}}>{trip.country} · {trip.days} days · {trip.reviews} reviews</p>
+                  </div>
+                  <div style={{textAlign:'right'}}>
+                    <div style={{fontSize:24,fontWeight:700,color:trip.color}}>${trip.price}</div>
+                    <div style={{fontSize:11,color:t.muted}}>per person</div>
+                  </div>
+                </div>
+                <div style={{display:'flex',gap:6,flexWrap:'wrap',margin:'12px 0'}}>
+                  {trip.tags.map(tag => (
+                    <span key={tag} style={{
+                      fontSize:11,fontWeight:600,letterSpacing:'0.05em',
+                      padding:'4px 10px',borderRadius:100,
+                      background: trip.color+'18',color:trip.color,
+                    }}>{tag}</span>
+                  ))}
+                </div>
+                <p style={{fontSize:14,color:t.muted,lineHeight:1.6,marginBottom:16}}>{trip.desc}</p>
+                <div style={{
+                  display:'grid',gridTemplateColumns:'1fr 1fr',gap:6,
+                  padding:'12px',borderRadius:12,
+                  background: t.isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
+                }}>
+                  {trip.highlights.map(h => (
+                    <div key={h} style={{fontSize:12,color:t.muted,display:'flex',alignItems:'center',gap:4}}>
+                      <span style={{color:trip.color,fontSize:8}}>●</span>{h}
+                    </div>
+                  ))}
+                </div>
+                <Button variant="primary" t={t} onClick={onDone}
+                  style={{width:'100%',justifyContent:'center',marginTop:20,background:`linear-gradient(135deg, ${trip.color}, ${trip.color}bb)`}}>
+                  Plan this trip →
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── WIDGET SYSTEM ────────────────────────────────────────────────────────────
+const useWidgetGrid = (initialWidgets) => {
+  const [widgets, setWidgets] = useState(initialWidgets);
+  const [dragging, setDragging] = useState(null);
+  const [resizing, setResizing] = useState(null);
+  const dragOffset = useRef({x:0,y:0});
+  const resizeStart = useRef({x:0,y:0,w:0,h:0});
+  const GRID = 20;
+  const snap = v => Math.round(v / GRID) * GRID;
+
+  const startDrag = useCallback((id, e) => {
+    e.preventDefault();
+    const w = widgets.find(w=>w.id===id);
+    dragOffset.current = {x: e.clientX - w.x, y: e.clientY - w.y};
+    setDragging(id);
+  }, [widgets]);
+
+  const startResize = useCallback((id, e) => {
+    e.preventDefault(); e.stopPropagation();
+    const w = widgets.find(w=>w.id===id);
+    resizeStart.current = {x: e.clientX, y: e.clientY, w: w.w, h: w.h};
+    setResizing(id);
+  }, [widgets]);
+
+  const onMouseMove = useCallback((e) => {
+    if (dragging) {
+      setWidgets(ws => ws.map(w => w.id===dragging
+        ? {...w, x: snap(e.clientX - dragOffset.current.x), y: snap(e.clientY - dragOffset.current.y)}
+        : w));
+    }
+    if (resizing) {
+      const rs = resizeStart.current;
+      setWidgets(ws => ws.map(w => w.id===resizing
+        ? {...w, w: Math.max(200, snap(rs.w + e.clientX - rs.x)), h: Math.max(150, snap(rs.h + e.clientY - rs.y))}
+        : w));
+    }
+  }, [dragging, resizing]);
+
+  const onMouseUp = useCallback(() => { setDragging(null); setResizing(null); }, []);
+
+  const bringToFront = useCallback((id) => {
+    setWidgets(ws => {
+      const maxZ = Math.max(...ws.map(w=>w.z));
+      return ws.map(w => w.id===id ? {...w, z: maxZ+1} : w);
+    });
+  }, []);
+
+  return { widgets, dragging, resizing, startDrag, startResize, onMouseMove, onMouseUp, bringToFront };
+};
+
+// Widget content components
+const AITripsWidget = ({ t }) => {
+  const [active, setActive] = useState(0);
+  return (
+    <div style={{height:'100%',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+      <div style={{display:'flex',gap:6,marginBottom:12}}>
+        {TRIP_IDEAS.map((tr,i) => (
+          <button key={i} onClick={()=>setActive(i)} style={{
+            flex:1,padding:'6px 4px',borderRadius:8,border:`1px solid ${i===active?tr.color:t.border}`,
+            background: i===active ? tr.color+'22' : 'transparent',
+            fontSize:11,fontWeight:600,cursor:'pointer',color:i===active?tr.color:t.muted,
+            transition:'all 0.15s',
+          }}>{tr.name.split(' ')[0]}</button>
+        ))}
+      </div>
+      <div style={{flex:1,borderRadius:12,background:t.isDark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.03)',padding:16,overflow:'auto'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+          <h4 style={{fontWeight:700,color:t.text,fontSize:15}}>{TRIP_IDEAS[active].name}</h4>
+          <span style={{fontSize:18,fontWeight:700,color:TRIP_IDEAS[active].color}}>${TRIP_IDEAS[active].price}</span>
+        </div>
+        <p style={{fontSize:12,color:t.muted,lineHeight:1.5,marginBottom:12}}>{TRIP_IDEAS[active].desc}</p>
+        <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
+          {TRIP_IDEAS[active].highlights.map(h=>(
+            <span key={h} style={{fontSize:11,padding:'3px 8px',borderRadius:100,
+              background:TRIP_IDEAS[active].color+'18',color:TRIP_IDEAS[active].color}}>{h}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FlightWidget = ({ t }) => {
+  const flights = [
+    { from:'NYC', to:'DPS', airline:'Emirates', price:890, time:'16h 20m', stops:1 },
+    { from:'NYC', to:'DPS', airline:'Singapore', price:1020, time:'19h 45m', stops:1 },
+    { from:'NYC', to:'DPS', airline:'Cathay', price:780, time:'21h 10m', stops:2 },
+  ];
+  return (
+    <div style={{height:'100%',display:'flex',flexDirection:'column',gap:8,overflow:'auto'}}>
+      <div style={{display:'flex',gap:8,marginBottom:4}}>
+        <div style={{flex:1,padding:'8px 12px',borderRadius:10,background:t.isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.04)',fontSize:12}}>
+          <div style={{color:t.muted,marginBottom:2}}>FROM</div>
+          <div style={{fontWeight:700,fontSize:16,color:t.text}}>NYC</div>
+        </div>
+        <div style={{display:'flex',alignItems:'center',color:t.coral,fontSize:18}}>→</div>
+        <div style={{flex:1,padding:'8px 12px',borderRadius:10,background:t.isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.04)',fontSize:12}}>
+          <div style={{color:t.muted,marginBottom:2}}>TO</div>
+          <div style={{fontWeight:700,fontSize:16,color:t.text}}>DPS</div>
+        </div>
+        <div style={{flex:1,padding:'8px 12px',borderRadius:10,background:t.isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.04)',fontSize:12}}>
+          <div style={{color:t.muted,marginBottom:2}}>GROUP</div>
+          <div style={{fontWeight:700,fontSize:16,color:t.text}}>12 pax</div>
+        </div>
+      </div>
+      {flights.map((f,i) => (
+        <div key={i} style={{
+          padding:'12px 14px',borderRadius:12,
+          background: i===0 ? t.coral+'11' : (t.isDark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.03)'),
+          border: `1px solid ${i===0 ? t.coral+'44' : t.border}`,
+          display:'flex',alignItems:'center',justifyContent:'space-between',
+          cursor:'pointer',transition:'all 0.15s',
+        }}
+        onMouseEnter={e=>e.currentTarget.style.borderColor=t.coral+'88'}
+        onMouseLeave={e=>e.currentTarget.style.borderColor=i===0?t.coral+'44':t.border}
+        >
+          <div>
+            {i===0 && <div style={{fontSize:9,fontWeight:700,letterSpacing:'0.08em',color:t.coral,marginBottom:2}}>BEST VALUE</div>}
+            <div style={{fontWeight:600,fontSize:13,color:t.text}}>{f.airline}</div>
+            <div style={{fontSize:11,color:t.muted}}>{f.time} · {f.stops} stop</div>
+          </div>
+          <div style={{fontWeight:700,fontSize:18,color:i===0?t.coral:t.text}}>${f.price}</div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const RSVPWidget = ({ t }) => {
+  const members = [
+    { name:'Alex Chen', status:'going', avatar:'🧑' },
+    { name:'Jamie Rios', status:'going', avatar:'👩' },
+    { name:'Sam Park', status:'going', avatar:'👨' },
+    { name:'Jordan Lee', status:'maybe', avatar:'🧔' },
+    { name:'Riley Kim', status:'maybe', avatar:'👱' },
+    { name:'Morgan Wu', status:'pending', avatar:'🧕' },
+    { name:'Casey Tan', status:'pending', avatar:'👦' },
+    { name:'Dana Ngo', status:'pending', avatar:'👧' },
+  ];
+  const going = members.filter(m=>m.status==='going').length;
+  const maybe = members.filter(m=>m.status==='maybe').length;
+  const total = members.length;
+  return (
+    <div style={{height:'100%',display:'flex',flexDirection:'column',gap:12,overflow:'auto'}}>
+      <div style={{display:'flex',gap:8}}>
+        {[{label:'Going',count:going,color:t.teal},{label:'Maybe',count:maybe,color:t.gold},{label:'Pending',count:total-going-maybe,color:t.muted}].map(s=>(
+          <div key={s.label} style={{flex:1,padding:'10px',borderRadius:10,
+            background:t.isDark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.03)',textAlign:'center'}}>
+            <div style={{fontSize:20,fontWeight:700,color:s.color}}>{s.count}</div>
+            <div style={{fontSize:11,color:t.muted}}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{flex:1,overflow:'auto',display:'flex',flexDirection:'column',gap:6}}>
+        {members.map((m,i)=>(
+          <div key={i} style={{
+            display:'flex',alignItems:'center',justifyContent:'space-between',
+            padding:'8px 12px',borderRadius:10,
+            background: t.isDark?'rgba(255,255,255,0.03)':'rgba(0,0,0,0.02)',
+          }}>
+            <div style={{display:'flex',alignItems:'center',gap:8}}>
+              <span style={{fontSize:20}}>{m.avatar}</span>
+              <span style={{fontSize:13,fontWeight:500,color:t.text}}>{m.name}</span>
+            </div>
+            <span style={{
+              fontSize:10,fontWeight:700,letterSpacing:'0.06em',
+              padding:'3px 8px',borderRadius:100,
+              background: m.status==='going' ? t.teal+'22' : m.status==='maybe' ? t.gold+'22' : t.isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)',
+              color: m.status==='going' ? t.teal : m.status==='maybe' ? t.gold : t.muted,
+            }}>{m.status.toUpperCase()}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const BudgetWidget = ({ t }) => {
+  const items = [
+    { label:'Flights', budget:890, spent:0, icon:'✈️' },
+    { label:'Accommodation', budget:480, spent:320, icon:'🏨' },
+    { label:'Activities', budget:200, spent:85, icon:'🎭' },
+    { label:'Food & Drink', budget:150, spent:42, icon:'🍜' },
+    { label:'Transport', budget:80, spent:0, icon:'🚗' },
+  ];
+  const totalBudget = items.reduce((a,i)=>a+i.budget,0);
+  const totalSpent = items.reduce((a,i)=>a+i.spent,0);
+  return (
+    <div style={{height:'100%',display:'flex',flexDirection:'column',gap:10,overflow:'auto'}}>
+      <div style={{
+        padding:'14px',borderRadius:14,
+        background: t.accentGrad,
+        display:'flex',justifyContent:'space-between',alignItems:'center',
+      }}>
+        <div>
+          <div style={{fontSize:11,fontWeight:600,color:'rgba(255,255,255,0.7)',letterSpacing:'0.06em'}}>TOTAL BUDGET</div>
+          <div style={{fontSize:28,fontWeight:700,color:'#fff'}}>${totalBudget}<span style={{fontSize:13,fontWeight:400,opacity:0.8}}>/person</span></div>
+        </div>
+        <div style={{textAlign:'right'}}>
+          <div style={{fontSize:11,fontWeight:600,color:'rgba(255,255,255,0.7)',letterSpacing:'0.06em'}}>BOOKED</div>
+          <div style={{fontSize:20,fontWeight:700,color:'#fff'}}>${totalSpent}</div>
+        </div>
+      </div>
+      {items.map((item,i)=>{
+        const pct = item.budget > 0 ? (item.spent/item.budget)*100 : 0;
+        return (
+          <div key={i}>
+            <div style={{display:'flex',justifyContent:'space-between',marginBottom:4,alignItems:'center'}}>
+              <div style={{display:'flex',alignItems:'center',gap:6}}>
+                <span>{item.icon}</span>
+                <span style={{fontSize:13,color:t.text}}>{item.label}</span>
+              </div>
+              <div style={{fontSize:12,color:t.muted}}>${item.spent} <span style={{color:t.isDark?'rgba(255,255,255,0.3)':'rgba(0,0,0,0.25)'}}>/ ${item.budget}</span></div>
+            </div>
+            <div style={{height:4,borderRadius:2,background:t.isDark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.08)',overflow:'hidden'}}>
+              <div style={{height:'100%',width:`${pct}%`,background:t.accentGrad,borderRadius:2,transition:'width 0.5s ease'}}/>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// ─── POLLS WIDGET ───────────────────────────────────────────────────────────
+const PollsWidget = ({ t }) => {
+  const [polls, setPolls] = useState([
+    {
+      id: 1, question: 'Which hotel should we book?',
+      options: [
+        { label: 'Villa Karma Resort', votes: 7, color: '#FF4D1C' },
+        { label: 'Alaya Ubud', votes: 3, color: '#FFB020' },
+        { label: 'Four Seasons Jimbaran', votes: 4, color: '#00BFA5' },
+      ]
+    },
+    {
+      id: 2, question: 'Best day for the waterfall hike?',
+      options: [
+        { label: 'Day 3 (Tuesday)', votes: 9, color: '#FF4D1C' },
+        { label: 'Day 5 (Thursday)', votes: 5, color: '#FFB020' },
+        { label: 'Day 7 (Saturday)', votes: 2, color: '#00BFA5' },
+      ]
+    },
+    {
+      id: 3, question: 'Group dinner — cuisine preference?',
+      options: [
+        { label: 'Traditional Balinese', votes: 8, color: '#FF4D1C' },
+        { label: 'Beachfront BBQ', votes: 6, color: '#FFB020' },
+        { label: 'Fine dining', votes: 2, color: '#00BFA5' },
+      ]
+    },
+  ]);
+  const [activePoll, setActivePoll] = useState(0);
+  const [voted, setVoted] = useState({});
+
+  const poll = polls[activePoll];
+  const totalVotes = poll.options.reduce((a, o) => a + o.votes, 0);
+  const maxVotes = Math.max(...poll.options.map(o => o.votes));
+  const userVote = voted[poll.id];
+
+  const castVote = (optIdx) => {
+    if (userVote !== undefined) return;
+    setVoted(v => ({...v, [poll.id]: optIdx}));
+    setPolls(ps => ps.map((p, pi) => pi !== activePoll ? p : {
+      ...p,
+      options: p.options.map((o, oi) => oi === optIdx ? {...o, votes: o.votes + 1} : o)
+    }));
+  };
+
+  return (
+    <div style={{height:'100%', display:'flex', flexDirection:'column', gap:10, overflow:'hidden'}}>
+      {/* Poll tabs */}
+      <div style={{display:'flex', gap:6, flexShrink:0}}>
+        {polls.map((p, i) => (
+          <button key={i} onClick={() => setActivePoll(i)} style={{
+            flex:1, padding:'6px 4px', borderRadius:8, cursor:'pointer',
+            border:`1px solid ${i===activePoll ? t.coral : t.border}`,
+            background: i===activePoll ? t.coral+'18' : 'transparent',
+            fontSize:10, fontWeight:600, color: i===activePoll ? t.coral : t.muted,
+            transition:'all 0.15s', fontFamily:'var(--font-body)',
+          }}>Poll {i+1}</button>
+        ))}
+        <button style={{
+          width:30, height:30, borderRadius:8, cursor:'pointer', flexShrink:0,
+          border:`1px dashed ${t.border}`, background:'transparent',
+          fontSize:18, color:t.muted, display:'flex', alignItems:'center', justifyContent:'center',
+          fontFamily:'var(--font-body)',
+        }}>+</button>
+      </div>
+      {/* Question */}
+      <div style={{
+        fontWeight:700, fontSize:14, color:t.text, lineHeight:1.4, flexShrink:0,
+        padding:'10px 12px', borderRadius:10,
+        background: t.isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
+      }}>{poll.question}</div>
+      {/* Options */}
+      <div style={{flex:1, display:'flex', flexDirection:'column', gap:8, overflow:'auto'}}>
+        {poll.options.map((opt, i) => {
+          const pct = totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
+          const isWinner = opt.votes === maxVotes;
+          const isMyVote = userVote === i;
+          const showResults = userVote !== undefined;
+          return (
+            <div key={i} onClick={() => castVote(i)} style={{
+              borderRadius:12, overflow:'hidden', position:'relative',
+              border:`1.5px solid ${isMyVote ? opt.color : showResults && isWinner ? opt.color+'55' : t.border}`,
+              cursor: userVote === undefined ? 'pointer' : 'default',
+              transition:'all 0.2s',
+              background: t.isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
+            }}
+            onMouseEnter={e => { if (userVote === undefined) e.currentTarget.style.borderColor = opt.color+'88'; }}
+            onMouseLeave={e => { if (userVote === undefined) e.currentTarget.style.borderColor = t.border; }}
+            >
+              {showResults && (
+                <div style={{
+                  position:'absolute', left:0, top:0, bottom:0,
+                  width:`${pct}%`, background: opt.color+'1a',
+                  transition:'width 0.6s cubic-bezier(0.34,1.56,0.64,1)',
+                }}/>
+              )}
+              <div style={{
+                position:'relative', padding:'10px 14px',
+                display:'flex', alignItems:'center', justifyContent:'space-between', gap:8,
+              }}>
+                <div style={{display:'flex', alignItems:'center', gap:8}}>
+                  {isMyVote && <span style={{fontSize:11,color:opt.color,fontWeight:700}}>✔</span>}
+                  {showResults && isWinner && !isMyVote && <span style={{fontSize:11,color:opt.color}}>★</span>}
+                  <span style={{fontSize:13, fontWeight: isMyVote||isWinner ? 600 : 400, color: isMyVote ? opt.color : t.text}}>
+                    {opt.label}
+                  </span>
+                </div>
+                <div style={{display:'flex', alignItems:'center', gap:6, flexShrink:0}}>
+                  {showResults ? (
+                    <>
+                      <span style={{fontSize:11,color:t.muted}}>{opt.votes}</span>
+                      <span style={{fontSize:12,fontWeight:700,color:isWinner?opt.color:t.muted,minWidth:34,textAlign:'right'}}>{pct}%</span>
+                    </>
+                  ) : (
+                    <div style={{width:16,height:16,borderRadius:'50%',border:`1.5px solid ${t.border}`}}/>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {/* Footer */}
+      <div style={{
+        display:'flex', justifyContent:'space-between', alignItems:'center',
+        fontSize:11, color:t.muted, flexShrink:0,
+        paddingTop:8, borderTop:`1px solid ${t.border}`,
+      }}>
+        <span>{totalVotes} total votes · {polls.length} polls</span>
+        {userVote !== undefined
+          ? <span style={{color:t.teal,fontWeight:600}}>✔ Recorded</span>
+          : <span style={{color:t.coral,fontWeight:500}}>Tap an option to vote</span>
+        }
+      </div>
+    </div>
+  );
+};
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+const INITIAL_WIDGETS = [
+  { id:'ai',     title:'✦ AI Trip Ideas',   x:20,  y:80,  w:440, h:340, z:1, type:'ai' },
+  { id:'rsvp',   title:'◈ Group RSVPs',     x:480, y:80,  w:340, h:360, z:2, type:'rsvp' },
+  { id:'polls',  title:'🗳 Group Polls',     x:840, y:80,  w:340, h:380, z:5, type:'polls' },
+  { id:'budget', title:'$ Budget Tracker',  x:20,  y:440, w:380, h:340, z:3, type:'budget' },
+  { id:'flights',title:'✈ Flights',         x:420, y:460, w:400, h:300, z:4, type:'flights' },
+];
+
+const WidgetContent = ({ type, t }) => {
+  switch(type) {
+    case 'ai': return <AITripsWidget t={t}/>;
+    case 'rsvp': return <RSVPWidget t={t}/>;
+    case 'budget': return <BudgetWidget t={t}/>;
+    case 'flights': return <FlightWidget t={t}/>;
+    case 'polls': return <PollsWidget t={t}/>;
+    default: return null;
+  }
+};
+
+const Widget = ({ widget, t, onDragStart, onResizeStart, onBringToFront }) => {
+  const [hov, setHov] = useState(false);
+  return (
+    <div
+      style={{
+        position:'absolute',
+        left: widget.x, top: widget.y,
+        width: widget.w, height: widget.h,
+        zIndex: widget.z,
+        background: t.cardGrad,
+        border: `1px solid ${hov ? t.coral+'55' : t.border}`,
+        borderRadius: 20, overflow: 'hidden',
+        boxShadow: hov
+          ? `0 20px 60px rgba(0,0,0,${t.isDark?0.5:0.15})`
+          : `0 4px 20px rgba(0,0,0,${t.isDark?0.3:0.08})`,
+        transition: 'border-color 0.15s, box-shadow 0.15s',
+        display:'flex',flexDirection:'column',
+        userSelect:'none',
+      }}
+      onMouseEnter={()=>setHov(true)}
+      onMouseLeave={()=>setHov(false)}
+      onMouseDown={()=>onBringToFront(widget.id)}
+    >
+      {/* Header */}
+      <div
+        onMouseDown={e=>onDragStart(widget.id,e)}
+        style={{
+          padding:'12px 16px 10px',
+          display:'flex',alignItems:'center',justifyContent:'space-between',
+          borderBottom:`1px solid ${t.border}`,
+          cursor:'grab',
+          background: t.isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
+        }}
+      >
+        <span style={{fontSize:12,fontWeight:600,color:t.muted,letterSpacing:'0.06em'}}>{widget.title}</span>
+        <div style={{display:'flex',gap:6}}>
+          {[t.coral+'99',t.gold+'99',t.teal+'99'].map((c,i)=>(
+            <div key={i} style={{width:8,height:8,borderRadius:'50%',background:c}}/>
+          ))}
+        </div>
+      </div>
+      {/* Body */}
+      <div style={{flex:1,padding:'14px 16px',overflow:'hidden'}}>
+        <WidgetContent type={widget.type} t={t}/>
+      </div>
+      {/* Resize handle */}
+      <div
+        onMouseDown={e=>onResizeStart(widget.id,e)}
+        style={{
+          position:'absolute',bottom:4,right:4,
+          width:16,height:16,cursor:'nwse-resize',
+          display:'flex',alignItems:'flex-end',justifyContent:'flex-end',
+          padding:2,
+        }}
+      >
+        <svg width="10" height="10" viewBox="0 0 10 10">
+          <path d="M2 8 L8 8 L8 2" stroke={t.muted} strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+          <path d="M5 8 L8 8 L8 5" stroke={t.muted} strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+        </svg>
+      </div>
+    </div>
+  );
+};
+
+const Dashboard = ({ t }) => {
+  const { widgets, dragging, resizing, startDrag, startResize, onMouseMove, onMouseUp, bringToFront } = useWidgetGrid(INITIAL_WIDGETS);
+  const [trip] = useState(TRIP_IDEAS[0]);
+
+  return (
+    <div style={{
+      minHeight:'100vh', background:t.bg, color:t.text,
+      fontFamily:'var(--font-body)', display:'flex',flexDirection:'column',
+    }}
+    onMouseMove={onMouseMove}
+    onMouseUp={onMouseUp}
+    onMouseLeave={onMouseUp}
+    >
+      {/* Topbar */}
+      <div style={{
+        display:'flex',alignItems:'center',justifyContent:'space-between',
+        padding:'16px 28px',
+        background: t.isDark ? 'rgba(13,17,23,0.95)' : 'rgba(253,250,246,0.97)',
+        borderBottom:`1px solid ${t.border}`,
+        backdropFilter:'blur(12px)',
+        position:'sticky',top:0,zIndex:1000,
+      }}>
+        <div style={{display:'flex',alignItems:'center',gap:16}}>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <div style={{width:28,height:28,borderRadius:6,background:t.accentGrad,display:'flex',alignItems:'center',justifyContent:'center'}}>
+              <span style={{color:'#fff',fontSize:14,fontWeight:700}}>LG</span>
+            </div>
+            <span style={{fontFamily:'var(--font-display)',fontSize:18,letterSpacing:'0.03em'}}>LET'S GO!</span>
+          </div>
+          <div style={{width:1,height:20,background:t.border}}/>
+          <div>
+            <span style={{fontSize:13,color:t.muted,marginRight:8}}>Planning:</span>
+            <span style={{fontSize:14,fontWeight:600,color:t.text}}>{trip.name}</span>
+          </div>
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:12}}>
+          <div style={{
+            display:'flex',alignItems:'center',gap:6,
+            padding:'6px 14px',borderRadius:100,
+            background: t.teal+'22', color:t.teal,
+            fontSize:12,fontWeight:600,
+          }}>
+            <span style={{width:6,height:6,borderRadius:'50%',background:t.teal,display:'inline-block'}}></span>
+            8 members online
+          </div>
+          <div style={{
+            width:32,height:32,borderRadius:'50%',
+            background:t.accentGrad,
+            display:'flex',alignItems:'center',justifyContent:'center',
+            fontSize:14,cursor:'pointer',
+          }}>👤</div>
+        </div>
+      </div>
+
+      {/* Workspace */}
+      <div style={{
+        flex:1, position:'relative', overflow:'auto',
+        background: t.isDark
+          ? `radial-gradient(ellipse 100% 80% at 20% 20%, ${t.coral}08, transparent 60%), ${t.bg}`
+          : `radial-gradient(ellipse 100% 80% at 20% 20%, ${t.coral}06, transparent 60%), ${t.bg}`,
+        backgroundImage: `
+          radial-gradient(circle, ${t.isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)'} 1px, transparent 1px)
+        `,
+        backgroundSize: '40px 40px',
+        minHeight: 900,
+      }}>
+        <div style={{
+          position:'sticky',top:0,left:0,right:0,
+          padding:'12px 28px 8px',
+          display:'flex',alignItems:'center',justifyContent:'space-between',
+          zIndex:10,
+        }}>
+          <div style={{fontSize:12,color:t.muted,letterSpacing:'0.04em'}}>
+            WORKSPACE — DRAG TO MOVE · RESIZE FROM CORNER
+          </div>
+          <div style={{display:'flex',gap:8}}>
+            <Button variant="outline" t={t} style={{padding:'8px 16px',fontSize:12}}>+ Add widget</Button>
+          </div>
+        </div>
+
+        {/* Widget canvas — absolute positioned */}
+        <div style={{position:'relative',width:'100%',minHeight:920,minWidth:1240}}>
+          {widgets.map(widget => (
+            <Widget
+              key={widget.id}
+              widget={widget}
+              t={t}
+              onDragStart={startDrag}
+              onResizeStart={startResize}
+              onBringToFront={bringToFront}
+            />
+          ))}
+        </div>
+      </div>
+
+      {(dragging || resizing) && (
+        <div style={{
+          position:'fixed',inset:0,cursor: dragging ? 'grabbing' : 'nwse-resize',
+          zIndex:9999,pointerEvents:'none',
+        }}/>
+      )}
+    </div>
+  );
+};
+
+// ─── TWEAKS PANEL ─────────────────────────────────────────────────────────────
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "theme": "bold",
+  "accentColor": "coral"
+}/*EDITMODE-END*/;
+
+// ─── APP ROOT ─────────────────────────────────────────────────────────────────
+const App = () => {
+  const [screen, setScreen] = useState('launch'); // launch | onboarding | generating | dashboard
+  const [answers, setAnswers] = useState({});
+  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+  const t = themes[tweaks.theme] || themes.bold;
+
+  const handleOnboardingDone = (ans) => {
+    setAnswers(ans);
+    setScreen('generating');
+  };
+
+  return (
+    <div style={{minHeight:'100vh',background:t.bg}}>
+      {screen === 'launch' && <LaunchPage onStart={()=>setScreen('onboarding')} t={t}/>}
+      {screen === 'onboarding' && <OnboardingPage onComplete={handleOnboardingDone} t={t}/>}
+      {screen === 'generating' && <GeneratingScreen answers={answers} onDone={()=>setScreen('dashboard')} t={t}/>}
+      {screen === 'dashboard' && <Dashboard t={t}/>}
+
+      <TweaksPanel>
+        <TweakSection title="Design Direction">
+          <TweakRadio
+            label="Theme"
+            value={tweaks.theme}
+            options={[{label:'Warm & Bold',value:'bold'},{label:'Ocean Blue',value:'conservative'}]}
+            onChange={v => setTweak('theme', v)}
+          />
+        </TweakSection>
+
+        <TweakSection title="Screen">
+          <TweakRadio
+            label="Jump to screen"
+            value={screen}
+            options={[
+              {label:'Launch',value:'launch'},
+              {label:'Onboarding',value:'onboarding'},
+              {label:'Dashboard',value:'dashboard'},
+            ]}
+            onChange={v => setScreen(v)}
+          />
+        </TweakSection>
+      </TweaksPanel>
+    </div>
+  );
+};
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>

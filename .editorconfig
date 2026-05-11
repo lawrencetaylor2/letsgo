@@ -1,0 +1,29 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.java]
+# Standard Java Indentation
+indent_size = 4
+tab_width = 4
+ij_continuation_indent_size = 8
+
+# Java Specific Formatting (IntelliJ Extensions)
+ij_java_use_single_class_imports = true
+ij_java_insert_inner_class_imports = true
+ij_java_class_count_to_use_import_with_asterisk = 99
+ij_java_names_count_to_use_static_import_with_asterisk = 99
+ij_java_blank_lines_after_imports = 1
+ij_java_blank_lines_around_method = 1
+ij_java_else_on_new_line = false
+ij_java_catch_on_new_line = false
+ij_java_finally_on_new_line = false
+ij_java_while_on_new_line = false
+ij_java_space_before_method_call_parentheses = false
+ij_java_field_annotation_wrap = split_into_lines

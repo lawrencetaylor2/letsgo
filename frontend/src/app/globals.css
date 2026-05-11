@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --color-coral:    #FF4D1C;
+  --color-gold:     #FFB020;
+  --color-teal:     #00BFA5;
+  --color-bg:       #FFF8F0;
+  --color-surface:  #FFFFFF;
+  --color-surface2: #FFF0E0;
+  --color-text:     #1A0A00;
+}
+
+@theme inline {
+  --font-display: var(--font-righteous), 'Righteous', sans-serif;
+  --font-body:    var(--font-dm-sans), 'DM Sans', sans-serif;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #FFF8F0;
+  color: #1A0A00;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,77,28,0.2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,77,28,0.4); }
+
+/* Photo grid card hover */
+.photo-card { transition: transform 0.25s, box-shadow 0.25s; }
+.photo-card:hover { transform: scale(1.02); box-shadow: 0 20px 50px rgba(0,0,0,0.18); }
+
+/* Feature card hover */
+.feature-card { transition: transform 0.2s; }
+.feature-card:hover { transform: translateY(-4px); }
+
+/* Primary gradient button — lift + stronger glow on hover */
+.btn-glow { transition: transform 0.2s, box-shadow 0.2s; }
+.btn-glow:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(255,77,28,0.55) !important; }
+.btn-glow:not(:disabled):active { transform: translateY(0); }
+.btn-glow:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Ghost nav/CTA button */
+.btn-ghost { transition: opacity 0.15s; }
+.btn-ghost:hover { opacity: 0.7; }
+
+/* Social sign-in buttons */
+.btn-social { transition: border-color 0.15s, background-color 0.15s; }
+.btn-social:hover { border-color: rgba(255,77,28,0.3) !important; background-color: rgba(255,77,28,0.04) !important; }
+
+/* Text input — focus ring + hover border */
+.input-styled { transition: border-color 0.2s, box-shadow 0.2s; }
+.input-styled:focus { outline: none; border-color: #FF4D1C !important; box-shadow: 0 0 0 3px rgba(255,77,28,0.12); }
+.input-styled:hover:not(:focus) { border-color: rgba(255,77,28,0.3) !important; }
+
+/* Success back button */
+.back-btn { transition: color 0.15s; }
+.back-btn:hover { color: #FF4D1C; }

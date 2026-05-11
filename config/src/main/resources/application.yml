@@ -1,0 +1,15 @@
+spring:
+    application:
+        name: config
+    profiles:
+        active: native
+    cloud:
+        config:
+            server:
+                native:
+                    search-locations: "file:///${user.home}/Downloads/configuration-files/letsgo-properties/"
+
+server:
+    port: 8888
+
+
