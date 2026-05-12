@@ -2,10 +2,12 @@ package com.letsgo.client.db.user;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.MappedCollection;
+import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.Instant;
 import java.util.UUID;
 
+@Table("users")
 public record Users(@Id UUID id,
                     String username,
                     String email,

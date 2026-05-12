@@ -1,11 +1,11 @@
 "use client";
 
-import {useActionState} from "react";
+import { useActionState } from "react";
 import Link from "next/link";
-import {useRouter, useSearchParams} from "next/navigation";
-import {type MagicLinkResult, sendMagicLink} from "./actions";
-import {getRedirectErrorMessage} from "./errors";
-import {redirectToGoogleLogin} from "@/lib/auth";
+import { useRouter, useSearchParams } from "next/navigation";
+import { type MagicLinkResult, sendMagicLink } from "./actions";
+import { getRedirectErrorMessage } from "./errors";
+import { redirectToGoogleLogin } from "@/lib/auth";
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -65,8 +65,7 @@ const AppleIcon = () => (
         fill="currentColor"
         aria-hidden
     >
-        <path
-            d="M14.26 9.57c-.02-2.14 1.75-3.17 1.83-3.22-1-1.46-2.55-1.66-3.1-1.68-1.32-.13-2.58.78-3.25.78-.67 0-1.7-.76-2.8-.74-1.44.02-2.77.84-3.51 2.13-1.5 2.6-.38 6.45 1.07 8.56.72 1.03 1.57 2.19 2.69 2.15 1.08-.04 1.49-.7 2.79-.7 1.3 0 1.67.7 2.81.68 1.16-.02 1.9-1.05 2.6-2.09.83-1.19 1.17-2.35 1.19-2.41-.03-.01-2.3-.88-2.32-3.46zM12.08 3.1C12.65 2.42 13.04 1.48 12.93.52c-.82.04-1.82.55-2.41 1.22-.52.6-.98 1.57-.86 2.5.91.07 1.84-.46 2.42-1.14z"/>
+        <path d="M14.26 9.57c-.02-2.14 1.75-3.17 1.83-3.22-1-1.46-2.55-1.66-3.1-1.68-1.32-.13-2.58.78-3.25.78-.67 0-1.7-.76-2.8-.74-1.44.02-2.77.84-3.51 2.13-1.5 2.6-.38 6.45 1.07 8.56.72 1.03 1.57 2.19 2.69 2.15 1.08-.04 1.49-.7 2.79-.7 1.3 0 1.67.7 2.81.68 1.16-.02 1.9-1.05 2.6-2.09.83-1.19 1.17-2.35 1.19-2.41-.03-.01-2.3-.88-2.32-3.46zM12.08 3.1C12.65 2.42 13.04 1.48 12.93.52c-.82.04-1.82.55-2.41 1.22-.52.6-.98 1.57-.86 2.5.91.07 1.84-.46 2.42-1.14z" />
     </svg>
 );
 
@@ -89,8 +88,7 @@ export default function SignInForm() {
     >(sendMagicLink, initialState);
 
     const success = state?.success === true;
-    const actionError =
-        state?.success === false ? state.errorMessage : null;
+    const actionError = state?.success === false ? state.errorMessage : null;
     const submittedEmail = state?.success === true ? state.email : "";
 
     const router = useRouter();
@@ -128,17 +126,17 @@ export default function SignInForm() {
                         background: "rgba(255,255,255,0.08)",
                     }}
                 />
-
-                <div className="relative z-[1] flex items-center gap-2.5">
-                    <LogoMark/>
-                    <span className="font-display text-[22px] text-white tracking-[0.04em]">
-                        LET&apos;S GO!
-                    </span>
-                </div>
-
+                <Link href="/">
+                    <div className="relative z-[1] flex items-center gap-2.5">
+                        <LogoMark />
+                        <span className="font-display text-[22px] text-white tracking-[0.04em]">
+                            LET&apos;S GO!
+                        </span>
+                    </div>
+                </Link>
                 <div
                     className="relative z-[1]"
-                    style={{animation: "fadeUp 0.7s ease 0.1s both"}}
+                    style={{ animation: "fadeUp 0.7s ease 0.1s both" }}
                 >
                     <h1
                         className="font-display text-white mb-5"
@@ -149,8 +147,8 @@ export default function SignInForm() {
                         }}
                     >
                         YOUR CREW
-                        <br/>
-                        <span style={{color: "rgba(255,255,255,0.55)"}}>
+                        <br />
+                        <span style={{ color: "rgba(255,255,255,0.55)" }}>
                             AWAITS.
                         </span>
                     </h1>
@@ -169,7 +167,7 @@ export default function SignInForm() {
 
                 <div
                     className="relative z-[1]"
-                    style={{animation: "fadeUp 0.7s ease 0.2s both"}}
+                    style={{ animation: "fadeUp 0.7s ease 0.2s both" }}
                 >
                     <div
                         style={{
@@ -214,8 +212,8 @@ export default function SignInForm() {
                                         i === 0
                                             ? "linear-gradient(160deg,rgba(255,255,255,0.20),rgba(255,255,255,0.10))"
                                             : i === 1
-                                                ? "linear-gradient(160deg,rgba(255,255,255,0.15),rgba(255,255,255,0.08))"
-                                                : "linear-gradient(160deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06))",
+                                              ? "linear-gradient(160deg,rgba(255,255,255,0.15),rgba(255,255,255,0.08))"
+                                              : "linear-gradient(160deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06))",
                                 }}
                             >
                                 <span
@@ -356,7 +354,7 @@ export default function SignInForm() {
                                     letterSpacing: "0.07em",
                                 }}
                             >
-                                <span className="w-[5px] h-[5px] rounded-full bg-coral"/>
+                                <span className="w-[5px] h-[5px] rounded-full bg-coral" />
                                 WELCOME BACK
                             </div>
 
@@ -425,7 +423,9 @@ export default function SignInForm() {
                                     {!actionError && redirectErrorCode ? (
                                         <button
                                             type="button"
-                                            onClick={() => router.replace("/signIn")}
+                                            onClick={() =>
+                                                router.replace("/signIn")
+                                            }
                                             className="ml-auto text-[12px] font-semibold"
                                             style={{
                                                 color: "rgba(26,10,0,0.60)",
@@ -651,7 +651,7 @@ export default function SignInForm() {
                                                 "Apple sign-in would redirect to OAuth flow.",
                                             ),
                                     },
-                                ].map(({label, Icon, onClick}) => (
+                                ].map(({ label, Icon, onClick }) => (
                                     <button
                                         key={label}
                                         type="button"
@@ -667,7 +667,7 @@ export default function SignInForm() {
                                         }}
                                         onClick={onClick}
                                     >
-                                        <Icon/>
+                                        <Icon />
                                         {label}
                                     </button>
                                 ))}

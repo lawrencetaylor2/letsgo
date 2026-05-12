@@ -17,11 +17,11 @@ import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.client.ReactiveOAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcReactiveOAuth2UserService;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.web.server.logout.OidcClientInitiatedServerLogoutSuccessHandler;
@@ -31,6 +31,8 @@ import org.springframework.security.oauth2.client.registration.ReactiveClientReg
 import org.springframework.security.oauth2.client.userinfo.DefaultReactiveOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.client.userinfo.ReactiveOAuth2UserService;
+import org.springframework.security.oauth2.client.web.server.AuthenticatedPrincipalServerOAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.client.web.server.ServerOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -69,14 +71,56 @@ public class ClientApplication {
     }
 
     @ConfigurationProperties()
-    record ClientAppProperties(
+    public record ClientAppProperties(
 
             String oauthGoogleClient,
             String oauthGoogleSecret,
             String oauthSpringClient,
-            String oauthSpringSecret
+            String oauthSpringSecret,
+            String upstashRedisHost,
+            String upstashRedisPassword,
+            int upstashRedisPort
 
     ) {
+    }
+
+    /*
+        @Bean
+        public List<ClientRegistration> clientRegistrations(ClientAppProperties appProperties) {
+
+            ClientRegistration registration = ClientRegistration
+                    .withRegistrationId("spring")
+                    .clientId(appProperties.oauthSpringClient)
+                    .clientSecret("spring")
+                    .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                    .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                    .redirectUri("http://localhost:8081//login/oauth2/code/spring")
+                    .scope("openid", "profile", "email")
+                    // Authorization endpoint — browser-facing, must be localhost
+                    .authorizationUri("http://localhost:8081/oauth2/authorize")
+                    // All back-channel calls use 127.0.0.1 directly
+                    .tokenUri("http://127.0.0.1:9090/oauth2/token")
+                    .jwkSetUri("http://127.0.0.1:9090/oauth2/jwks")
+                    .userInfoUri("http://127.0.0.1:9090/userinfo")
+                    .userNameAttributeName("sub")
+                    // This must match what the auth server stamps in tokens
+                    .issuerUri("http://localhost:9090")
+                    .build();
+
+            ClientRegistration google = CommonOAuth2Provider.GOOGLE
+                    .getBuilder("google")
+                    .clientId(appProperties.oauthGoogleClient)
+                    .clientSecret(appProperties.oauthGoogleSecret)
+                    .scope("openid", "profile", "email")
+                    .build();
+
+            return List.of(registration, google);
+        }
+    */
+    @Bean
+    public ServerOAuth2AuthorizedClientRepository authorizedClientRepository(
+            ReactiveOAuth2AuthorizedClientService authorizedClientService) {
+        return new AuthenticatedPrincipalServerOAuth2AuthorizedClientRepository(authorizedClientService);
     }
 
 
@@ -135,7 +179,8 @@ public class ClientApplication {
     @Order(1)
     SecurityWebFilterChain gatewayFilterChain(
             ServerHttpSecurity http,
-            ReactiveClientRegistrationRepository clientRegistrationRepository) {
+            ReactiveClientRegistrationRepository clientRegistrationRepository,
+            ServerOAuth2AuthorizedClientRepository authorizedClientRepository) {
 
         return http
                 .exceptionHandling(ex -> ex
@@ -153,6 +198,7 @@ public class ClientApplication {
                                 "/favicon.ico",
                                 "/login/**",
                                 "/login",
+                                "/logout",
                                 "/signIn",
                                 "/magic-link/**",
                                 "/auth/**",
@@ -170,7 +216,7 @@ public class ClientApplication {
                         // .authorizedClientService() //store user information
                 )
 
-                .oauth2Client(Customizer.withDefaults())
+                .oauth2Client(oauth2 -> oauth2.authorizedClientRepository(authorizedClientRepository))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieServerCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new XorServerCsrfTokenRequestAttributeHandler())

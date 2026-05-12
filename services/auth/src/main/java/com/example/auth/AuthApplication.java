@@ -1,6 +1,7 @@
 package com.example.auth;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
@@ -10,6 +11,9 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jdbc.repository.config.EnableJdbcAuditing;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.relational.core.mapping.Table;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
@@ -23,6 +27,7 @@ import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.oidc.OidcScopes;
 import org.springframework.security.oauth2.core.oidc.endpoint.OidcParameterNames;
+import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.client.InMemoryRegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
@@ -36,6 +41,7 @@ import org.springframework.security.web.authentication.ott.OneTimeTokenGeneratio
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -165,8 +171,20 @@ public class AuthApplication {
                 userRepository.findByUsername(username).ifPresent(user -> {
                     context.getClaims()
                             .claim("email", user.email())
-                            .claim("name", user.name())
-                            .claim("picture", user.avatarUrl());
+                            .claim("name", user.name());
+                });
+            }
+            // set the subject to be the user id field
+            if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
+                String username = context.getPrincipal().getName();
+
+                userRepository.findByUsername(username).ifPresent(user -> {
+                    context.getClaims()
+                            .subject(String.valueOf(user.id()))
+                            .claim("username", user.username())
+                            .claim("email", user.email())
+                            .claim("name", user.name());// make sure this field exists on your User
+
                 });
             }
         };
@@ -180,6 +198,26 @@ public class AuthApplication {
     @EventListener
     void authenticationSuccess(AuthenticationSuccessEvent event) {
         System.out.println("Authentication success: " + event.getAuthentication());
+    }
+
+    @Bean
+    LettuceConnectionFactory redisConnectionFactory(
+            @Value("${spring.data.redis.host}") String host,
+            @Value("${spring.data.redis.port}") int port,
+            @Value("${spring.data.redis.password}") String password) {
+
+        RedisStandaloneConfiguration config = new RedisStandaloneConfiguration();
+        config.setHostName(host);
+        config.setPort(port);
+        config.setPassword(password);
+
+        LettuceClientConfiguration clientConfig = LettuceClientConfiguration.builder()
+                .useSsl()                          // enforces TLS
+                .and()
+                .commandTimeout(Duration.ofSeconds(3))
+                .build();
+
+        return new LettuceConnectionFactory(config, clientConfig);
     }
 }
 

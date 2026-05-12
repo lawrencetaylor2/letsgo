@@ -1,14 +1,35 @@
 server:
     port: 9090
+    servlet:
+        session:
+            cookie:
+                name: AUTH_SESSION
+                http-only: true
+                secure: true
+                same-site: lax
 spring:
     application:
         name: auth
     config:
         import: "configserver:http://localhost:8888"
-#security:
-#  oauth2:
-#   authorizationserver:
-#   issuer: "http://localhost:9090"
+    security:
+        oauth2:
+            authorizationserver:
+                issuer: "http://localhost:9090"
+
+    data:
+        redis:
+            host: ${UPSTASH_REDIS_HOST}
+            port: ${UPSTASH_REDIS_PORT:6379}
+            password: ${UPSTASH_REDIS_PASSWORD}    # omit if no auth
+            ssl:
+                enabled: true          # set true in production
+            timeout: 2000ms
+            lettuce:
+                pool:
+                    max-active: 4
+                    max-idle: 2
+                    min-idle: 1
 #  client:
 #  oidc-client:
 #   require-proof-key: true

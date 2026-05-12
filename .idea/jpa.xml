@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="PersistenceUnitSettings">
+    <persistence-units>
+      <persistence-unit moduleName="frontEndClient" name="frontEndClient" framework="Spring Data JDBC" ormUnit="frontEndClient" defaultDataSourceId="b69c6923-ba55-4311-8a6b-80f6ba10c26b" />
+    </persistence-units>
+  </component>
+</project>
